@@ -113,6 +113,9 @@ Here is the content of `tasks.json`:
 ```
 When debugging prtos-hypervisor code, pls run the hypervisor on the qemu-system-i386 hypervisor.
 
+Here is the demo picture to debug prtos core on qemu x86 platform:
+![prtos core debug on qemu x86 platform](https://github.com/prtos-project/prtos-hypervisor/blob/main/documentation/figures/prtos_core_debug_on_x86.jpg)
+
 
 # How to debug host assistant tools and prtos hypervisor for ARMv8 target machine
 ## Step1:Download some necessary extensions
@@ -279,6 +282,9 @@ Here is the content of `tasks.json`:
 }
 ```
 When debugging prtos-hypervisor code, pls run the hypervisor on the qemu-system-aarch64 hypervisor.
+
+Here is the demo picture to debug prtos core on qemu armv8 platform:
+![prtos core debug on qemu armv8 platform](https://github.com/prtos-project/prtos-hypervisor/blob/main/documentation/figures/prtos_core_debug_on_armv8.jpg)
 
 
 
