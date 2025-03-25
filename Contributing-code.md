@@ -8,7 +8,7 @@ PRTOS uses Github to host its source code, if you wish to contribute code please
 
 3. CloneYour own fork: ```git clone https://github.com/$userid/prtos-hypervisor.git```
 
-	* If your fork is out of date, you need to manually sync: [Synchronization method](https://help.github.com/articles/syncing-a-fork/)
+   * If your fork is out of date, you need to manually sync: [Sync ](https://help.github.com/articles/syncing-a-fork/)
 
 4. Create your own feature branch from **main**: ```git checkout -b $my_feature_branch main```
 
