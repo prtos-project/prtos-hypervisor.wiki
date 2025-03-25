@@ -1,4 +1,4 @@
-# Contributing code
+# Contributing Code Guide
 
 PRTOS uses Github to host its source code, if you wish to contribute code please use the PR (Pull Request) process of github:
 
@@ -6,7 +6,7 @@ PRTOS uses Github to host its source code, if you wish to contribute code please
 
 2. Fork [PRTOS](https://github.com/prtos-project/prtos-hypervisor) - Click the **Fork** button in the upper right corner
 
-3. CloneYour own fork: ```git clone https://github.com/$userid/prtos-hypervisor.git```
+3. Clone Your own fork: ```git clone https://github.com/$userid/prtos-hypervisor.git```
 
    * If your fork is out of date, you need to manually sync: [Sync ](https://help.github.com/articles/syncing-a-fork/)
 
@@ -21,4 +21,4 @@ PRTOS uses Github to host its source code, if you wish to contribute code please
 When submitting code, please observe the following rules to improve the quality of the code:
 
   * Format your codes with clang-format -i ``your_new_file_changed``
-  * run your code with [local CI test](https://github.com/prtos-project/prtos-hypervisor/blob/main/scripts/run_test.sh) to make sure there regression issues. Just run ``bash scripts/run_test.sh check-all`` in the project root directory.
+  * Run your code with [Local CI Test](https://github.com/prtos-project/prtos-hypervisor/blob/main/scripts/run_test.sh) to make sure there are no regression issues. Just run ``bash scripts/run_test.sh check-all`` in the project root directory.
