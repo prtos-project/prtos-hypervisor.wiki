@@ -1,5 +1,5 @@
 # 1 Download code 
-在开源仓里，我已经提交了PRTOS 在QEMU ARMv8上的armv8-dev branch.
+在开源仓里，我创建了PRTOS 在QEMU ARMv8上的armv8-dev branch.
 ```
 git clone https://github.com/prtos-project/prtos-hypervisor.git
 git checkout -b armv8-dev origin/armv8-dev
