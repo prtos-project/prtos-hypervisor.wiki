@@ -70,4 +70,4 @@ bash scripts/run_test.sh --arch aarch64 check-all
 
 **NOTE:** 
 ## 1. armv8-dev是 WIP branch，里面还包含xen内核源码，我目前把xen当函数库使用，后续会移除。 最终该分支的armv8 代码会merge到main 分支和x86平台共存，通过不同的配置文件，来enable不同的版本.
-## 2. 也可以Follow 第3步 `执行helloworld分区示例`, 单个运行上面的各个裸机应用，查看运行效果.
+## 2. 也可以Follow `helloworld分区示例的步骤`, 运行上面的各个裸机应用，查看运行效果.
