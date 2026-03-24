@@ -25,13 +25,13 @@ make qemu_aarch64_virt_defconfig
 make menuconfig
 ```
 在 menuconfig 中进行以下调整：
-## Kernel: 取消勾选 Linux Kernel (因为我们要用手动编译的Linux Kernel)。
-## Toolchain: 建议保持默认，或者确保其生成的库与你手动编译内核的工具链版本兼容。
-## System configuration: 设置 Root 密码和登录 Shell。
-## Filesystem images: 确保勾选 ext4 root file system。
-## Target options: Target Architecture (AArch64 (little endian))
-## Target packages: 可以勾选 Show packages that are also provided by busybox，然后添加 dropbear (SSH) 或 htop 方便后续测试。
-## Filesystem images: 确认勾选了 ext2/3/4 且选中 rev4。
+**Kernel** 取消勾选 Linux Kernel (因为我们要用手动编译的Linux Kernel)。
+**Toolchain** 建议保持默认，或者确保其生成的库与你手动编译内核的工具链版本兼容。
+**System configuration** 设置 Root 密码和登录 Shell。
+**Filesystem images** 确保勾选 ext4 root file system。
+**Target options** Target Architecture (AArch64 (little endian))
+**Target packages** 可以勾选 Show packages that are also provided by busybox，然后添加 dropbear (SSH) 或 htop 方便后续测试。
+**Filesystem images** 确认勾选了 ext2/3/4 且选中 rev4。
 
 编译代码：
 ```
