@@ -1,11 +1,4 @@
-# 1 Download code 
-在开源仓里，我创建了PRTOS 在QEMU ARMv8上的armv8-dev branch.
-```
-git clone https://github.com/prtos-project/prtos-hypervisor.git
-git checkout -b armv8-dev origin/armv8-dev
-```
-
-# 2 安装编译环境
+# 1 安装编译环境
 工作环境是UB24.04平台(我目前使用的是这个版本，其它发行版还没有测试),
 
 Pls follow http://www.prtos.org/prtos_hypervisor_x86_user_guide/ 安装必备软件包：
@@ -17,14 +10,18 @@ sudo apt install gcc-aarch64-linux-gnu
 sudo apt-get install gdb-multiarc
 sudo apt-get install grub-pc-bin
 ```
-
-# 3 执行helloworld分区示例
-执行下面的命令，可以运行helloworld 分区示例：
+# 2 Download and Build PRTOS Hypervisor
 ```
+git clone https://github.com/prtos-project/prtos-hypervisor.git
 cd prtos-hypervisor
 cp prtos_config.aarch64 prtos_config
 make defconfig
 make
+```
+
+# 3 执行helloworld分区示例
+执行下面的命令，可以运行helloworld 分区示例：
+```
 cd user/bail/examples/helloworld
 make run.aarch64h 
 ```
@@ -41,10 +38,6 @@ P0 ("Partition0":0:1) flags: [ SYSTEM ]:
 # 4 执行Linux SMP 4vCPU HW-virt分区示例
 执行下面的命令，可以运行Linux SMP 4vCPU分区示例：
 ```
-cd aarch64_port/prtos-hypervisor/
-cp prtos_config.aarch64 prtos_config
-make defconfig
-make
 cd user/bail/examples/linux_4vcpu_1partion/
 make run.aarch64
 ```
@@ -100,10 +93,6 @@ CPU revision    : 3
 
 执行下面的命令，可以运行FreeRTOS Para-Virt分区示例：
 ```
-cd prtos-hypervisor
-cp prtos_config.aarch64 prtos_config
-make defconfig
-make
 cd user/bail/examples/freertos_para_virt
 make run.aarch64h 
 ```
@@ -151,10 +140,6 @@ TaskA() ticks:9500
 
 执行下面的命令，可以运行FreeRTOS Para-Virt分区示例：
 ```
-cd prtos-hypervisor
-cp prtos_config.aarch64 prtos_config
-make defconfig
-make
 cd user/bail/examples/freertos_hw_virt
 make run.aarch64h 
 ```
