@@ -38,7 +38,7 @@ P0 ("Partition0":0:1) flags: [ SYSTEM ]:
 
 ```
 
-# 4 执行Linux SMP 4vCPU 分区示例
+# 4 执行Linux SMP 4vCPU HW-virt分区示例
 执行下面的命令，可以运行Linux SMP 4vCPU分区示例：
 ```
 cd aarch64_port/prtos-hypervisor/
@@ -215,12 +215,14 @@ bash scripts/run_test.sh --arch aarch64 check-all
   example.009          PASS
   helloworld           PASS
   helloworld_smp       PASS
+  freertos_para_virt   PASS
+  freertos_hw_virt     PASS
+  linux                PASS
+  linux_4vcpu_1partion PASS
+  mix_os_demo1         PASS
 --------------------------------------
-  Total: 11  Pass: 11  Fail: 0  Skip: 0
+  Total: 16  Pass: 16  Fail: 0  Skip: 0
 ======================================
 
-```
 
-**NOTE:** 
-## 1. armv8-dev是 WIP branch，里面还包含xen内核源码，我目前把xen当函数库使用，后续会移除。 最终该分支的armv8 代码会merge到main 分支和x86平台共存，通过不同的配置文件，来enable不同的版本.
-## 2. 也可以Follow `helloworld分区示例的步骤`, 运行上面的各个裸机应用，查看运行效果.
+```
