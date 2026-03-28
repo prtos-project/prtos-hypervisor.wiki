@@ -1,4 +1,5 @@
-# 1. 环境准备
+# 1 Buildroot setup Linux on ARMv8 QEMU‐virt Platform
+## 1.1 环境准备
 在开始之前，确保宿主机（My Machine is UB24.04）安装了必要的构建工具：
 ```
 sudo apt update
@@ -11,7 +12,7 @@ sudo apt-get update
 sudo apt-get install libssl-dev
 ```
 
-# 2. 编译文件系统
+## 1.2. 编译文件系统
 
 ```
 # 下载源码
@@ -47,7 +48,7 @@ make olddefconfig
 make -j18
 ```
 
-# 3. 编译Linux Kernel
+## 1.3. 编译Linux Kernel
 
 ```
 wget https://www.kernel.org/pub/linux/kernel/v6.x/linux-6.19.9.tar.xz 
@@ -64,7 +65,7 @@ make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
 make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- -j18
 ```
 
-# 3. 运行Linux on ARMv8 QEMU
+## 1.4. 运行Linux on ARMv8 QEMU
 
 ```
 #!/bin/bash
@@ -84,4 +85,138 @@ qemu-system-aarch64 \
     -nographic
 
 ```
+# 2 Buildroot setup Linux on RISC-V QEMU‐virt Platform
+## 2.1 环境准备
+```
+# 安装必要的工具
+sudo apt-get update
+sudo apt-get install -y build-essential git libncurses5-dev libssl-dev \
+     bc flex bison device-tree-compiler qemu-system-misc gcc-riscv64-linux-gnu
+sudo apt update
+sudo apt install libgnutls28-dev
+
+# 创建工作目录
+mkdir -p ~/riscv_workspace
+cd ~/riscv_workspace
+```
+
+## 2.2 编译U-Boot
+```
+# 下载U-Boot源码
+git clone https://github.com/u-boot/u-boot.git
+cd u-boot
+
+# 配置交叉编译工具链
+export CROSS_COMPILE=riscv64-linux-gnu-
+export ARCH=riscv
+
+# 配置U-Boot (针对QEMU RISC-V)
+make qemu-riscv64_smode_defconfig
+# 编译U-Boot
+make ARCH=riscv CROSS_COMPILE=riscv64-linux-gnu- -j$(nproc)
+# 生成的文件: u-boot.bin
+cd ..
+```
+
+## 2.3 使用Buildroot构建文件系统
+
+```
+# 下载Buildroot
+git clone https://github.com/buildroot/buildroot.git
+cd buildroot
+
+# 配置Buildroot
+make qemu_riscv64_virt_defconfig
+
+# 自定义配置（可选）
+make menuconfig
+# 在配置中：
+# - Target options -> Target Architecture: RISCV
+# - Target options -> Target Architecture Variant: Generic RISC-V
+# - Toolchain -> Custom kernel headers series: 根据你的内核版本选择
+# - System configuration -> 设置root密码等
+# - Filesystem images -> cpio the root filesystem： 生成 rootfs.cpio镜像，用于linxu ramfs
+# 编译文件系统
+make -j$(nproc)
+
+# 生成的文件: output/images/rootfs.ext2
+cd ..
+
+```
+
+## 2.4 编译Linux内核
+
+```
+# 下载Linux内核源码
+tar xvf linux-6.19.9.tar.xz
+cd linux-6.19.9
+# 设置交叉编译环境
+#export CROSS_COMPILE=riscv64-linux-gnu-
+#export ARCH=riscv
+
+# 使用默认配置
+make ARCH=riscv CROSS_COMPILE=riscv64-linux-gnu- defconfig
+
+# 可选：自定义配置
+# make menuconfig
+
+
+#配置 Linux 内核嵌入 initramfs, 路径信息根据自己的目录调整
+sed -i 's|^CONFIG_INITRAMFS_SOURCE=""$|CONFIG_INITRAMFS_SOURCE="/home/chenweis/riscv_workspace/buildroot/output/images/rootfs.cpio"|' .config
+#编译Linux 内核
+
+# 重新应用依赖关系并编译
+make ARCH=riscv CROSS_COMPILE=riscv64-linux-gnu-  olddefconfig
+make ARCH=riscv CROSS_COMPILE=riscv64-linux-gnu-  Image -j$(nproc)
+
+# 生成的文件: arch/riscv/boot/Image
+cd ..
+```
+
+## 2.5 创建启动脚本并在QEMU RISC-V Virt平台启动Linux
+
+```
+cd linux-6.19.9
+
+# 使用 objcopy 创建原始二进制文件
+riscv64-linux-gnu-objcopy -O binary vmlinux arch/riscv/boot/Image.bin
+
+# 检查新文件
+file arch/riscv/boot/Image.bin
+echo "New Image format: $(file arch/riscv/boot/Image.bin)"
+
+cd ..
+
+# 使用新的 Image 文件
+cat > run-qemu-imagebin.sh << 'EOF'
+#!/bin/bash
+
+KERNEL_PATH="./linux-6.19.9/arch/riscv/boot/Image.bin"
+ROOTFS_PATH="./buildroot/output/images/rootfs.ext2"
+
+echo "Using manually created Image.bin..."
+echo "Kernel format: $(file $KERNEL_PATH)"
+echo ""
+
+qemu-system-riscv64 \
+    -machine virt \
+    -cpu rv64 \
+    -smp 1 \
+    -m 1G \
+    -bios default \
+    -kernel "$KERNEL_PATH" \
+    -append "root=/dev/vda rw console=ttyS0 earlycon" \
+    -drive file="$ROOTFS_PATH",format=raw,id=hd0 \
+    -device virtio-blk-device,drive=hd0 \
+    -netdev user,id=net0 \
+    -device virtio-net-device,netdev=net0 \
+    -nographic
+EOF
+
+chmod +x run-qemu-imagebin.sh
+./run-qemu-imagebin.sh
+
+```
+
+
 
