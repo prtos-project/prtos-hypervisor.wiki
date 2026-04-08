@@ -2,13 +2,9 @@
 
 ## 1. 文档目的
 
-目标是说明三件事：
+目标是说明 `virtio_linux_demo_2p_amd64` 这个示例到底演示了哪些设备虚拟化能力。
 
-1. `virtio_linux_demo_2p_amd64` 这个示例到底演示了哪些设备虚拟化能力。
-2. 这些能力迁移到 ARMv8/AArch64 平台后，PRTOS 当前采用的技术方案是什么。
-3. 用户在 AArch64 平台上应该如何构建、启动、观察和验证该示例。
-
-本文重点不是逐行翻译 README，而是把“可演示能力”“实现机制”“当前限制”“用户操作步骤”统一成一份中文说明。
+本文重点不是逐行翻译 [README](https://github.com/prtos-project/prtos-hypervisor/tree/main/user/bail/examples/virtio_linux_demo_2p_amd64#readme)，而是把“可演示能力”“实现机制”“当前限制”“用户操作步骤”统一成一份中文说明。
 
 ## 2. `virtio_linux_demo_2p_amd64` 能演示的设备虚拟化能力
 
