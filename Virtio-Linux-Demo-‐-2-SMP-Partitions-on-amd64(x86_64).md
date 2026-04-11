@@ -6,8 +6,6 @@ This demo demonstrates **Virtio device virtualization** on the PRTOS Type-1 Hype
 
 The **System Partition** owns all hardware resources (PCI, legacy I/O, IRQs) and runs virtio backend daemons that serve virtualized devices to the **Guest Partition** via shared memory regions. The Guest runs a **userspace frontend daemon** (`virtio_frontend`) that bridges the custom shared-memory protocol to standard Linux devices (`/dev/vda` via NBD, `/dev/hvc0` via PTY, `tap0`/`tap1`/`tap2` via TUN/TAP). Both partitions run full Linux (kernel 6.19.9) with dual-console support: UART for System, VGA+telnet for Guest. All services auto-start via init scripts.
 
-**Guest Virtio Frontend**: Standard `virtio-mmio` kernel drivers cannot be used because (1) the kernel's MMIO cmdline parser rejects `irq=0`, and (2) PRTOS VMX run loop does not inject IPVI doorbells as external interrupts. Instead, a userspace daemon (`virtio_frontend`) bridges shared memory to standard Linux devices via NBD (block), PTY (console), and TUN/TAP (network) using polling.
-
 ## Architecture
 
 ```
