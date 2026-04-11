@@ -6,7 +6,6 @@
 
 **System 分区** 拥有全部硬件资源（PCI、传统 I/O、IRQ），并运行 virtio 后端守护进程，通过共享内存向 **Guest 分区** 提供虚拟设备服务。Guest 运行一个 **用户态前端守护进程**（`virtio_frontend`），将自定义共享内存协议桥接到标准 Linux 设备（`/dev/vda` 通过 NBD，`/dev/hvc0` 通过 PTY，`tap0`/`tap1`/`tap2` 通过 TUN/TAP）。两个分区都运行完整的 Linux（内核 6.19.9），并支持双控制台：System 使用 UART，Guest 使用 VGA+telnet。所有服务均通过 init 脚本自动启动。
 
-**Guest Virtio Frontend**：不能直接使用标准的 `virtio-mmio` 内核驱动，原因有二：(1) 内核的 MMIO cmdline 解析器会拒绝 `irq=0`；(2) PRTOS 的 VMX 运行循环不会将 IPVI doorbell 注入为外部中断。因此，使用用户态守护进程 `virtio_frontend` 通过轮询方式，将共享内存桥接到标准 Linux 设备上，包括 NBD（块设备）、PTY（控制台）和 TUN/TAP（网络）。
 
 ## 架构
 
