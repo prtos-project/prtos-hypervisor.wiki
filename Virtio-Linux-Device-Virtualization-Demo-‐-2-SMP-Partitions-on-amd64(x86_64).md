@@ -1,16 +1,16 @@
-# Virtio Linux Demo - 2 SMP Partitions (amd64)
+# Virtio Linux 演示 - 2 个 SMP 分区（amd64）
 
-## Overview
+## 概述
 
-This demo demonstrates **Virtio device virtualization** on the PRTOS Type-1 Hypervisor using two SMP Linux partitions communicating through shared memory on the amd64 (x86_64) platform with hardware-assisted virtualization (Intel VT-x / VMX).
+本演示展示了在 PRTOS Type-1 Hypervisor 上进行的 **Virtio 设备虚拟化**：两个 SMP Linux 分区通过共享内存在 amd64（x86_64）平台上通信，底层使用硬件辅助虚拟化（Intel VT-x / VMX）。
 
-The **System Partition** owns all hardware resources (PCI, legacy I/O, IRQs) and runs virtio backend daemons that serve virtualized devices to the **Guest Partition** via shared memory regions. The Guest runs a **userspace frontend daemon** (`virtio_frontend`) that bridges the custom shared-memory protocol to standard Linux devices (`/dev/vda` via NBD, `/dev/hvc0` via PTY, `tap0`/`tap1`/`tap2` via TUN/TAP). Both partitions run full Linux (kernel 6.19.9) with dual-console support: UART for System, VGA+telnet for Guest. All services auto-start via init scripts.
+**System 分区** 拥有全部硬件资源（PCI、传统 I/O、IRQ），并运行 virtio 后端守护进程，通过共享内存向 **Guest 分区** 提供虚拟设备服务。Guest 运行一个 **用户态前端守护进程**（`virtio_frontend`），将自定义共享内存协议桥接到标准 Linux 设备（`/dev/vda` 通过 NBD，`/dev/hvc0` 通过 PTY，`tap0`/`tap1`/`tap2` 通过 TUN/TAP）。两个分区都运行完整的 Linux（内核 6.19.9），并支持双控制台：System 使用 UART，Guest 使用 VGA+telnet。所有服务均通过 init 脚本自动启动。
 
-## Architecture
+## 架构
 
 ```
 ┌────────────────────────────────────────────────────────────────┐
-│  L0: Host Linux + QEMU (x86_64, KVM, 4 pCPUs, 1024MB RAM)      │
+│  L0: Host Linux + QEMU (x86_64, KVM, 4 pCPU, 1024MB RAM)       │
 ├────────────────────────────────────────────────────────────────┤
 │  L1: PRTOS Type-1 Hypervisor (12MB @ 0x1000000)                │
 │  ┌───────────────────────┐  ┌────────────────────────┐         │
@@ -20,8 +20,8 @@ The **System Partition** owns all hardware resources (PCI, legacy I/O, IRQs) and
 │  │ 128MB @ 0x6000000     │  │ 128MB @ 0xE000000      │         │
 │  │ console=ttyS0 (UART)  │  │ console=tty0 (VGA)     │         │
 │  │                       │  │ + ttyS1 (COM2/telnet)  │         │
-│  │ Services (auto-start): │  │                       │         │
-│  │ - prtos_manager       │  │ Virtio Frontend:       │         │
+│  │ 自动启动服务：         │  │                        │         │
+│  │ - prtos_manager       │  │ Virtio Frontend：      │         │
 │  │ - virtio_backend      │  │ - virtio_frontend      │         │
 │  │   - Console backend   │  │   - NBD (/dev/vda)     │         │
 │  │   - 3x Net backend    │  │   - PTY (/dev/hvc0)    │         │
@@ -31,187 +31,187 @@ The **System Partition** owns all hardware resources (PCI, legacy I/O, IRQs) and
 │  │   tap2: 10.0.3.1/24   │  │   tap2: 10.0.3.2/24    │         │
 │  │                       │  │ - /opt/virtio_test.sh  │         │
 │  └──────────┬────────────┘  └──────────┬─────────────┘         │
-│             │     Shared Memory        │                       │
+│             │        Shared Memory     │                       │
 │             │  ┌──────────────────────┐│                       │
 │             └──┤ ~5.25MB @ 0x16000000 ├┘                       │
-│                │ 5 Virtio Regions     │                        │
+│                │ 5 个 Virtio 区域     │                        │
 │                └──────────────────────┘                        │
 │                                                                │
-│  IPVI 0-4: Guest→System (per-device doorbell)                  │
-│  IPVI 5:   System→Guest (completion doorbell)                  │
+│  IPVI 0-4: Guest→System（每个设备一个 doorbell）               │
+│  IPVI 5:   System→Guest（完成通知 doorbell）                   │
 └────────────────────────────────────────────────────────────────┘
 ```
 
-## Memory Layout
+## 内存布局
 
-| Region              | GPA Start    | Size   | GPA End    |
+| 区域 | GPA 起始地址 | 大小 | GPA 结束地址 |
 |---------------------|-------------|--------|-------------|
 | PRTOS Hypervisor    | 0x01000000  | 12MB   | 0x01BFFFFF  |
 | System Partition    | 0x06000000  | 128MB  | 0x0DFFFFFF  |
 | Guest Partition     | 0x0E000000  | 128MB  | 0x15FFFFFF  |
 | Shared Memory       | 0x16000000  | ~5.25MB| 0x1653FFFF  |
-| **QEMU RAM Total**  |             | 1024MB |             |
+| **QEMU RAM 总量**   |             | 1024MB |             |
 
-All addresses are within the first 1GB, required by PRTOS EPT identity-map (single PDPT entry covering 0x0–0x3FFFFFFF).
+所有地址都位于前 1GB 范围内，这是 PRTOS EPT 恒等映射所必需的（单个 PDPT 条目覆盖 `0x0–0x3FFFFFFF`）。
 
-## Shared Memory Layout (5 Regions at GPA 0x16000000+)
+## 共享内存布局（5 个区域，基址为 GPA 0x16000000+）
 
-| Region       | GPA Start    | Size   | Description                   |
+| 区域 | GPA 起始地址 | 大小 | 说明 |
 |-------------|-------------|--------|---------------------------------|
-| Virtio_Net0 | 0x16000000  | 1MB    | virtio-net bridge (TAP backend) |
-| Virtio_Net1 | 0x16100000  | 1MB    | virtio-net NAT (loopback)       |
-| Virtio_Net2 | 0x16200000  | 1MB    | virtio-net p2p (loopback)       |
-| Virtio_Blk  | 0x16300000  | 2MB    | virtio-blk (file or RAM disk)   |
-| Virtio_Con  | 0x16500000  | 256KB  | virtio-console (char ring)      |
+| Virtio_Net0 | 0x16000000  | 1MB    | virtio-net bridge（TAP 后端） |
+| Virtio_Net1 | 0x16100000  | 1MB    | virtio-net NAT（loopback） |
+| Virtio_Net2 | 0x16200000  | 1MB    | virtio-net p2p（loopback） |
+| Virtio_Blk  | 0x16300000  | 2MB    | virtio-blk（文件或 RAM disk） |
+| Virtio_Con  | 0x16500000  | 256KB  | virtio-console（字符环形缓冲区） |
 
-Each region uses `flags="shared"` in the XML config and is EPT-mapped into both partitions. Shared memory is NOT in the e820 memory map — accessed via `/dev/mem` mmap from Linux userspace to avoid kernel sparse-memory bugs.
+每个区域都在 XML 配置中使用 `flags="shared"`，并被 EPT 映射到两个分区。共享内存 **不** 在 e820 内存映射中，而是通过 Linux 用户态对 `/dev/mem` 进行 `mmap` 访问，以规避内核 sparse-memory 相关问题。
 
-## CPU Assignment (SMP)
+## CPU 分配（SMP）
 
-| Physical CPU | Partition        | Virtual CPU |
+| 物理 CPU | 分区 | 虚拟 CPU |
 |-------------|-------------------|-------------|
 | pCPU 0      | System (P0)       | vCPU 0      |
 | pCPU 1      | System (P0)       | vCPU 1      |
 | pCPU 2      | Guest  (P1)       | vCPU 0      |
 | pCPU 3      | Guest  (P1)       | vCPU 1      |
 
-Scheduler: 10ms major frame, dedicated pCPU mapping (each pCPU runs one vCPU full-time).
+调度器：10ms major frame，采用专用 pCPU 映射（每个 pCPU 始终运行一个 vCPU）。
 
-## Console Assignment
+## 控制台分配
 
-| Partition | Console   | QEMU Device                        | Access Method            |
+| 分区 | 控制台 | QEMU 设备 | 访问方式 |
 |-----------|----------|-------------------------------------|--------------------------|
-| System    | UART     | `-serial mon:stdio`                 | Terminal (SSH)           |
-| Guest     | VGA      | `-vga std -vnc :1`                  | VNC `localhost:5901`     |
-| Guest     | COM2     | `-serial telnet::4321,server,nowait`| `telnet localhost 4321`  |
+| System    | UART     | `-serial mon:stdio`                 | 终端（SSH） |
+| Guest     | VGA      | `-vga std -vnc :1`                  | VNC `localhost:5901` |
+| Guest     | COM2     | `-serial telnet::4321,server,nowait`| `telnet localhost 4321` |
 
-The Guest partition uses `set_serial_poll` (ioctl `TIOCSSERIAL` with `irq=0`) to enable polling mode for COM2/ttyS1, since PRTOS does not route IRQ3 to the Guest. An init script (`S99virtio_guest`) spawns `getty` on ttyS1 automatically.
+Guest 分区使用 `set_serial_poll`（ioctl `TIOCSSERIAL`，参数 `irq=0`）为 COM2/ttyS1 启用轮询模式，因为 PRTOS 不会将 IRQ3 路由给 Guest。init 脚本 `S99virtio_guest` 会自动在 ttyS1 上启动 `getty`。
 
-## Virtio Devices
+## Virtio 设备
 
 ### Virtio-Console
-- **Mechanism**: 4KB character ring buffer in shared memory (`Virtio_Con`) + TCP telnet bridge on port 4321
-- **Guest device**: `/dev/hvc0` (PTY pair created by `virtio_frontend`)
-- **Data flow (TX)**: Guest writes to `/dev/hvc0` → `virtio_frontend` copies to `tx_buf` in shared memory → Backend reads and prints to System UART + sends to TCP telnet client
-- **Data flow (RX)**: TCP telnet client sends data → Backend writes to `rx_buf` in shared memory → Frontend reads `rx_buf` → writes to PTY master → Guest reads `/dev/hvc0`
-- **Telnet access**: From System partition shell: `telnet 127.0.0.1 4321` (login: `root` / `1234`)
-- **Verify**: `echo "Hello PRTOS" > /dev/hvc0` (from Guest) → appears on System console and telnet client
+- **机制**：共享内存中的 4KB 字符环形缓冲区（`Virtio_Con`）+ 4321 端口上的 TCP telnet 桥接
+- **Guest 设备**：`/dev/hvc0`（由 `virtio_frontend` 创建 PTY 对）
+- **数据流（TX）**：Guest 向 `/dev/hvc0` 写入 → `virtio_frontend` 复制到共享内存中的 `tx_buf` → 后端读取并输出到 System UART，同时发送给 TCP telnet 客户端
+- **数据流（RX）**：TCP telnet 客户端发送数据 → 后端写入共享内存中的 `rx_buf` → Frontend 读取 `rx_buf` → 写入 PTY master → Guest 从 `/dev/hvc0` 读取
+- **Telnet 访问**：在 System 分区 shell 中执行 `telnet 127.0.0.1 4321`（登录：`root` / `1234`）
+- **验证**：执行 `echo "Hello PRTOS" > /dev/hvc0`（在 Guest 中）→ 内容会出现在 System 控制台和 telnet 客户端中
 
-### Virtio-Net (×3)
-- **Mechanism**: 64-slot packet ring buffer (up to 1536 bytes/slot) per instance, bridged via TUN/TAP on both partitions
-- **Net0**: System `tap0` (10.0.1.1) ↔ shared memory ↔ Guest `tap0` (10.0.1.2)
-- **Net1**: System `tap1` (10.0.2.1) ↔ shared memory ↔ Guest `tap1` (10.0.2.2)
-- **Net2**: System `tap2` (10.0.3.1) ↔ shared memory ↔ Guest `tap2` (10.0.3.2)
-- **Data flow**: Guest TAP → `tx_slots` in shared memory → Backend reads → Backend TAP (and reverse for RX)
-- **Verify**: `ping 10.0.x.1` from Guest, or `ping 10.0.x.2` from System
+### Virtio-Net（×3）
+- **机制**：每个实例一个 64 槽的数据包环形缓冲区（每槽最大 1536 字节），通过 TUN/TAP 在两个分区之间桥接
+- **Net0**：System `tap0`（10.0.1.1）↔ 共享内存 ↔ Guest `tap0`（10.0.1.2）
+- **Net1**：System `tap1`（10.0.2.1）↔ 共享内存 ↔ Guest `tap1`（10.0.2.2）
+- **Net2**：System `tap2`（10.0.3.1）↔ 共享内存 ↔ Guest `tap2`（10.0.3.2）
+- **数据流**：Guest TAP → 共享内存中的 `tx_slots` → 后端读取 → 后端 TAP（反向 RX 同理）
+- **验证**：在 Guest 中执行 `ping 10.0.x.1`，或在 System 中执行 `ping 10.0.x.2`
 
 ### Virtio-Blk
-- **Mechanism**: 16-slot block request ring (sector-addressed, 512B sectors)
-- **Backend**: File-backed disk (`disk.img`) or 1MB in-memory RAM disk (default fallback)
-- **Guest device**: `/dev/vda` (symlink to `/dev/nbd0`, served by `virtio_frontend` via NBD protocol)
-- **Operations**: IN (read), OUT (write), FLUSH, GET_ID
-- **Verify**: The test script (`virtio_test.sh`) creates an ext2 filesystem on `/dev/vda`, mounts it, writes a test file, and verifies the contents
+- **机制**：16 槽块请求环（按扇区寻址，每扇区 512B）
+- **后端**：文件后端磁盘（`disk.img`）或 1MB 内存 RAM disk（默认回退）
+- **Guest 设备**：`/dev/vda`（指向 `/dev/nbd0` 的符号链接，由 `virtio_frontend` 通过 NBD 协议提供）
+- **操作**：IN（读）、OUT（写）、FLUSH、GET_ID
+- **验证**：测试脚本 `virtio_test.sh` 会在 `/dev/vda` 上创建 ext2 文件系统，完成挂载、写入测试文件并校验内容
 
-## IP Address Assignment
+## IP 地址分配
 
-| Network | System (tap) | Guest (tap) | Subnet |
+| 网络 | System（tap） | Guest（tap） | 子网 |
 |---------|-------------|------------|--------|
 | Net0    | 10.0.1.1    | 10.0.1.2   | /24    |
 | Net1    | 10.0.2.1    | 10.0.2.2   | /24    |
 | Net2    | 10.0.3.1    | 10.0.3.2   | /24    |
 
-IP addresses are assigned automatically by init scripts (`S99virtio_backend` on System, `S99virtio_guest` on Guest).
+IP 地址由 init 脚本自动分配：System 侧为 `S99virtio_backend`，Guest 侧为 `S99virtio_guest`。
 
-## Inter-Partition Communication (IPVI)
+## 分区间通信（IPVI）
 
-| IPVI ID | Direction          | Purpose                      |
+| IPVI ID | 方向 | 用途 |
 |---------|--------------------|------------------------------|
-| 0       | Guest → System     | virtio-net0 (bridge) doorbell|
-| 1       | Guest → System     | virtio-net1 (NAT) doorbell   |
-| 2       | Guest → System     | virtio-net2 (p2p) doorbell   |
-| 3       | Guest → System     | virtio-blk doorbell          |
-| 4       | Guest → System     | virtio-console doorbell      |
-| 5       | System → Guest     | Completion notification      |
+| 0       | Guest → System     | virtio-net0（bridge）doorbell |
+| 1       | Guest → System     | virtio-net1（NAT）doorbell |
+| 2       | Guest → System     | virtio-net2（p2p）doorbell |
+| 3       | Guest → System     | virtio-blk doorbell |
+| 4       | Guest → System     | virtio-console doorbell |
+| 5       | System → Guest     | 完成通知 |
 
-Additionally, two **Sampling Channels** provide control-plane messaging:
-- `GuestToSystem`: Guest → System (8B messages)
-- `SystemToGuest`: System → Guest (8B messages)
+此外，还有两个 **Sampling Channel** 用于控制面消息传递：
+- `GuestToSystem`：Guest → System（8B 消息）
+- `SystemToGuest`：System → Guest（8B 消息）
 
-## Hardware Resources (System Partition)
+## 硬件资源（System 分区）
 
-The System Partition owns all non-reserved hardware:
+System 分区拥有所有未保留的硬件资源。
 
-**IRQs** (assigned via XML): 1, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15
-- Reserved by PRTOS (excluded): IRQ 2 (PIC cascade), IRQ 4 (COM1/UART), IRQ 24, 26, 27
+**IRQ**（通过 XML 分配）：1、3、5、6、7、8、9、10、11、12、13、14、15
+- 被 PRTOS 保留（不分配）：IRQ 2（PIC 级联）、IRQ 4（COM1/UART）、IRQ 24、26、27
 
-**I/O Ports** (assigned via XML):
+**I/O 端口**（通过 XML 分配）：
 
-| Range          | Description                |
+| 范围 | 说明 |
 |----------------|----------------------------|
-| 0x00–0x1F      | DMA controller             |
-| 0x40–0x43      | PIT 8254 timer             |
-| 0x60–0x64      | Keyboard controller        |
-| 0x70–0x71      | RTC/CMOS                   |
-| 0x80–0x8F      | DMA page registers         |
-| 0x3FD–0x3FF    | COM1 status (partial)      |
-| 0xCF8–0xCFF    | PCI config space           |
+| 0x00–0x1F      | DMA 控制器 |
+| 0x40–0x43      | PIT 8254 定时器 |
+| 0x60–0x64      | 键盘控制器 |
+| 0x70–0x71      | RTC/CMOS |
+| 0x80–0x8F      | DMA 页寄存器 |
+| 0x3FD–0x3FF    | COM1 状态寄存器（部分） |
+| 0xCF8–0xCFF    | PCI 配置空间 |
 
-Reserved by PRTOS (excluded): 0x20–0x21 (PIC master), 0xA0–0xA1 (PIC slave), 0x3F8–0x3FC (COM1 data/control)
+被 PRTOS 保留（不分配）：0x20–0x21（PIC 主片）、0xA0–0xA1（PIC 从片）、0x3F8–0x3FC（COM1 数据/控制）
 
-**PCI Passthrough** (via QEMU, demo targets only):
-- 3× `virtio-net-pci` with `disable-modern=on` (forces legacy INTx, no MSI-X)
-- 1× `virtio-blk-pci` (via `-drive file=disk.img,if=virtio,format=raw`)
+**PCI 直通**（经由 QEMU，本演示仅作目标设备示范）：
+- 3 个 `virtio-net-pci`，使用 `disable-modern=on`（强制 legacy INTx，不使用 MSI-X）
+- 1 个 `virtio-blk-pci`（通过 `-drive file=disk.img,if=virtio,format=raw` 提供）
 
-## Prerequisites: Linux Kernel & Buildroot
+## 前置条件：Linux 内核与 Buildroot
 
-The demo requires a Linux kernel with an embedded initramfs (rootfs). The following steps build both from source.
+该演示需要一个带嵌入式 initramfs（rootfs）的 Linux 内核。下面的步骤展示如何从源码构建二者。
 
-### Step 1: Build Buildroot rootfs
+### 第 1 步：构建 Buildroot rootfs
 
 ```bash
 cd buildroot
 make qemu_x86_64_defconfig
 ```
 
-Then apply the following configuration changes (`make menuconfig`):
+然后应用以下配置修改（`make menuconfig`）：
 
-| Config Option | Value | Purpose |
+| 配置项 | 值 | 目的 |
 |---|---|---|
-| `BR2_TARGET_GENERIC_ROOT_PASSWD` | `1234` | Root login password |
-| `BR2_TARGET_ROOTFS_CPIO` | `y` | Generate rootfs.cpio for kernel embedding |
-| `BR2_PACKAGE_NBD` | `y` | NBD client (required by virtio_frontend) |
-| `BR2_PACKAGE_NBD_CLIENT` | `y` | NBD client binary |
-| `BR2_PACKAGE_HTOP` | `y` | System monitoring (optional) |
-| `BR2_PACKAGE_NCURSES` | `y` | Terminal library for htop |
+| `BR2_TARGET_GENERIC_ROOT_PASSWD` | `1234` | root 登录密码 |
+| `BR2_TARGET_ROOTFS_CPIO` | `y` | 生成用于内核嵌入的 `rootfs.cpio` |
+| `BR2_PACKAGE_NBD` | `y` | NBD 客户端（`virtio_frontend` 需要） |
+| `BR2_PACKAGE_NBD_CLIENT` | `y` | NBD 客户端二进制 |
+| `BR2_PACKAGE_HTOP` | `y` | 系统监控（可选） |
+| `BR2_PACKAGE_NCURSES` | `y` | htop 所需终端库 |
 
 ```bash
 make -j$(nproc)
-# Output: output/images/rootfs.cpio (~12MB)
+# 输出：output/images/rootfs.cpio（约 12MB）
 ```
 
-### Step 2: Build Linux kernel with embedded initramfs
+### 第 2 步：构建带嵌入式 initramfs 的 Linux 内核
 
 ```bash
 cd linux-6.19.9
 make x86_64_defconfig
 ```
 
-Then apply extra kernel configs (`make menuconfig`):
+然后应用额外的内核配置（`make menuconfig`）：
 
-| Config Option | Value | Purpose |
+| 配置项 | 值 | 目的 |
 |---|---|---|
-| `CONFIG_BLK_DEV_NBD` | `y` | NBD block device (for `/dev/nbd0` → `/dev/vda`) |
-| `CONFIG_TUN` | `y` | TUN/TAP device (for virtio-net TAP interfaces) |
-| `CONFIG_INITRAMFS_SOURCE` | `/path/to/buildroot/output/images/rootfs.cpio` | Embed rootfs into bzImage |
+| `CONFIG_BLK_DEV_NBD` | `y` | NBD 块设备（用于 `/dev/nbd0` → `/dev/vda`） |
+| `CONFIG_TUN` | `y` | TUN/TAP 设备（用于 virtio-net 的 TAP 接口） |
+| `CONFIG_INITRAMFS_SOURCE` | `/path/to/buildroot/output/images/rootfs.cpio` | 将 rootfs 嵌入 bzImage |
 
 ```bash
 make -j$(nproc) bzImage
-# Output: arch/x86/boot/bzImage (~19MB with embedded initramfs)
+# 输出：arch/x86/boot/bzImage（带嵌入 initramfs 后约 19MB）
 ```
 
-Copy the built kernel to the demo's expected location (see `Makefile` `BZIMAGE` variable for the path).
+将构建好的内核复制到该演示期望的位置（参见 `Makefile` 中的 `BZIMAGE` 变量）。
 
-### Step 3: Build PRTOS Hypervisor
+### 第 3 步：构建 PRTOS Hypervisor
 
 ```bash
 cd prtos-hypervisor
@@ -220,52 +220,52 @@ make defconfig
 make
 ```
 
-### Step 4: Build the Demo
+### 第 4 步：构建演示程序
 
 ```bash
 cd user/bail/examples/virtio_linux_demo_2p_amd64
 make
 ```
 
-Build artifacts:
-- `resident_sw.iso` — Bootable ISO (GRUB + PRTOS + both partitions)
-- `virtio_backend` — Static binary for System Linux userspace
-- `virtio_frontend` — Static binary for Guest Linux userspace (NBD + PTY bridge)
-- `prtos_manager` — Static binary for partition management CLI
-- `rootfs_overlay.cpio` — System overlay (backend + manager + S99virtio_backend init)
-- `guest_rootfs_overlay.cpio` — Guest overlay (frontend + test script + S99virtio_guest init)
-- `disk.img` — 64MB raw block device image (created by demo targets)
+构建产物：
+- `resident_sw.iso` — 可启动 ISO（GRUB + PRTOS + 两个分区）
+- `virtio_backend` — System Linux 用户态使用的静态二进制
+- `virtio_frontend` — Guest Linux 用户态使用的静态二进制（NBD + PTY bridge）
+- `prtos_manager` — 分区管理 CLI 的静态二进制
+- `rootfs_overlay.cpio` — System 覆盖层（backend + manager + `S99virtio_backend` init）
+- `guest_rootfs_overlay.cpio` — Guest 覆盖层（frontend + 测试脚本 + `S99virtio_guest` init）
+- `disk.img` — 64MB 原始块设备镜像（由演示目标生成）
 
-## Running
+## 运行
 
-### Basic Mode (UART + VGA + Telnet)
+### 基础模式（UART + VGA + Telnet）
 ```bash
 make run.amd64
 ```
-Opens three access points:
-- **Terminal** (this window): System Partition COM1 login (`root`/`1234`)
-- **VNC** `vnc://localhost:5901`: Guest Partition VGA display
-- **Telnet** `telnet localhost 4321`: Guest Partition COM2 login (`root`/`1234`)
+会打开三个访问入口：
+- **终端**（当前窗口）：System 分区 COM1 登录（`root`/`1234`）
+- **VNC** `vnc://localhost:5901`：Guest 分区 VGA 显示
+- **Telnet** `telnet localhost 4321`：Guest 分区 COM2 登录（`root`/`1234`）
 
-### Nographic Mode (automated testing)
+### 无图形模式（自动化测试）
 ```bash
 make run.amd64.nographic
-# Or:
+# 或者：
 make run.amd64.kvm.nographic
 ```
-System UART only on stdio. Used by the test framework.
+仅在 stdio 上输出 System UART。测试框架使用该模式。
 
-### Full Demo (with PCI devices)
+### 完整演示模式（包含 PCI 设备）
 ```bash
-# With TAP networking (requires root for tap0):
+# 启用 TAP 网络（需要 root 权限用于 tap0）：
 make run.amd64.demo
 
-# Without TAP (NAT only, no root required):
+# 不启用 TAP（仅 NAT，不需要 root）：
 make run.amd64.demo.nat
 ```
-Adds QEMU PCI devices (virtio-net-pci ×3 + virtio-blk-pci) with `disable-modern=on,vectors=0` for the System Partition. MSI-X is disabled (`vectors=0`) because PRTOS does not support MSI-X routing to L2 partitions.
+该模式会为 System 分区增加 QEMU PCI 设备（`virtio-net-pci` ×3 + `virtio-blk-pci`），并使用 `disable-modern=on,vectors=0`。由于 PRTOS 不支持向 L2 分区路由 MSI-X，因此关闭 MSI-X（`vectors=0`）。
 
-### Manual QEMU Command
+### 手动 QEMU 命令
 ```bash
 qemu-system-x86_64 -enable-kvm -cpu host,-waitpkg \
     -m 1024 -smp 4 \
@@ -276,17 +276,17 @@ qemu-system-x86_64 -enable-kvm -cpu host,-waitpkg \
     -boot d
 ```
 
-## Demo Workflow
+## 演示流程
 
-All virtio services auto-start via init scripts (`S99virtio_backend` on System, `S99virtio_guest` on Guest). No manual steps are required to start the backend or frontend.
+所有 virtio 服务都通过 init 脚本自动启动：System 侧为 `S99virtio_backend`，Guest 侧为 `S99virtio_guest`。不需要手动启动 backend 或 frontend。
 
-### Step 1: Launch QEMU
+### 第 1 步：启动 QEMU
 ```bash
 make run.amd64
 ```
 
-### Step 2: Boot System Partition (UART/stdio)
-System auto-starts `prtos_manager` and `virtio_backend` via `S99virtio_backend` (output redirected to `/var/log/`):
+### 第 2 步：启动 System 分区（UART/stdio）
+System 会通过 `S99virtio_backend` 自动启动 `prtos_manager` 和 `virtio_backend`（输出重定向到 `/var/log/`）：
 ```
 === PRTOS System Partition ===
 
@@ -295,127 +295,127 @@ buildroot login: root
 Password: 1234
 ```
 
-### Step 3: Access Guest Partition
+### 第 3 步：访问 Guest 分区
 
-Two ways to access the Guest console:
+有两种方式访问 Guest 控制台：
 
-**Option A: From the host machine** (via QEMU COM2):
+**方式 A：从宿主机访问**（通过 QEMU COM2）：
 ```bash
 telnet localhost 4321
-# Login: root / 1234
+# 登录：root / 1234
 ```
 
-**Option B: From the System partition shell** (via TCP bridge):
+**方式 B：从 System 分区 shell 访问**（通过 TCP bridge）：
 ```bash
-# After logging into System (Step 2):
+# 登录 System 之后（第 2 步）：
 telnet 127.0.0.1 4321
-# Login: root / 1234
+# 登录：root / 1234
 ```
-The virtio backend daemon listens on TCP port 4321 inside the System partition, bridging data between the TCP socket and the Guest's `/dev/hvc0` via shared memory.
+virtio 后端守护进程会在 System 分区内部监听 TCP 4321 端口，在 TCP socket 和 Guest 的 `/dev/hvc0` 之间通过共享内存进行双向桥接。
 
-Guest auto-starts `virtio_frontend` via `S99virtio_guest`. The frontend waits for the backend to initialize shared memory (polls magic values up to 300s), then creates `/dev/nbd0` (block) and `/dev/hvc0` (console).
+Guest 会通过 `S99virtio_guest` 自动启动 `virtio_frontend`。前端会等待后端完成共享内存初始化（最多轮询 300 秒以检查 magic 值），之后创建 `/dev/nbd0`（块设备）和 `/dev/hvc0`（控制台）。
 
-### Step 4: Test Virtio Devices (Guest)
+### 第 4 步：测试 Virtio 设备（Guest）
 ```bash
-/opt/virtio_test.sh   # Automated test for all virtio devices
+/opt/virtio_test.sh   # 对所有 virtio 设备执行自动化测试
 ```
-Expected output includes:
-- Network: 3 TAP interfaces (tap0/tap1/tap2) with IPs, all pings to System partition OK
-- Block device (`/dev/vda` → `/dev/nbd0`): ext2 filesystem created, mounted, test file written and verified
-- Console (`/dev/hvc0`): message "Hello PRTOS from Guest!" forwarded to System UART
-- Shared memory magic values verified (NET0=0x4E455430, BLK0=0x424C4B30, CONS=0x434F4E53)
+预期输出包括：
+- 网络：3 个 TAP 接口（tap0/tap1/tap2）及其 IP，所有到 System 分区的 ping 均成功
+- 块设备（`/dev/vda` → `/dev/nbd0`）：成功创建 ext2 文件系统、挂载、写入并校验测试文件
+- 控制台（`/dev/hvc0`）：消息 `Hello PRTOS from Guest!` 被转发到 System UART
+- 共享内存 magic 值校验成功（NET0=`0x4E455430`，BLK0=`0x424C4B30`，CONS=`0x434F4E53`）
 - `Verification Passed`
 
-## Testing
+## 测试
 
 ```bash
-# Automated login test:
+# 自动登录测试：
 python3 test_login.py
 
-# COM2/telnet test:
+# COM2/telnet 测试：
 python3 test_com2.py
 
-# Console test (clean output, backspace, tab completion):
+# 控制台测试（干净输出、退格、tab 补全）：
 python3 test_console.py
 
-# Via the test framework:
-cd ../../../../  # back to prtos-hypervisor root
+# 通过测试框架：
+cd ../../../../  # 返回 prtos-hypervisor 根目录
 bash scripts/run_test.sh --arch amd64 check-virtio_linux_demo_2p_amd64
 
-# Full amd64 test suite:
+# 完整 amd64 测试套件：
 bash scripts/run_test.sh --arch amd64 check-all
 ```
 
-## File Structure
+## 文件结构
 
-| File / Directory | Description |
+| 文件 / 目录 | 说明 |
 |-----------------|-------------|
-| `config/resident_sw.xml` | PRTOS system configuration (2 SMP partitions, 5 shared memory regions, 6 IPVIs, dual console) |
-| `prtos_cf.amd64.xml` | Symlink → `config/resident_sw.xml` |
-| `Makefile` | Build system (partitions, backend, manager, CPIO overlays, ISO, QEMU targets) |
-| `start_system.S` | Boot stub for System Partition (UART debug, e820, bzImage+initrd) |
-| `start_guest.S` | Boot stub for Guest Partition (VGA screen_info, e820, bzImage+initrd) |
-| `hdr_system.c` | PRTOS image header (System, magic `0x24584d69`) |
-| `hdr_guest.c` | PRTOS image header (Guest) |
-| `linker_system.ld` | Linker script (System, base `0x6000000`, initrd at `0xA000000`) |
-| `linker_guest.ld` | Linker script (Guest, base `0xE000000`, initrd at `0x12000000`) |
-| `set_serial_poll.c` | Utility: `ioctl TIOCSSERIAL` to force `irq=0` polling mode for COM2 |
-| `test_login.py` | Automated test: QEMU launch, COM1 login, `uname` check |
-| `test_com2.py` | Automated test: COM2 telnet connection + Guest login prompt |
-| `test_console.py` | Console test: clean output (no backend noise), COM2 telnet backspace + tab completion |
+| `config/resident_sw.xml` | PRTOS 系统配置（2 个 SMP 分区、5 个共享内存区域、6 个 IPVI、双控制台） |
+| `prtos_cf.amd64.xml` | 符号链接 → `config/resident_sw.xml` |
+| `Makefile` | 构建系统（分区、backend、manager、CPIO 覆盖层、ISO、QEMU 目标） |
+| `start_system.S` | System 分区启动 stub（UART 调试、e820、bzImage+initrd） |
+| `start_guest.S` | Guest 分区启动 stub（VGA screen_info、e820、bzImage+initrd） |
+| `hdr_system.c` | PRTOS 镜像头（System，magic `0x24584d69`） |
+| `hdr_guest.c` | PRTOS 镜像头（Guest） |
+| `linker_system.ld` | 链接脚本（System，基址 `0x6000000`，initrd 位于 `0xA000000`） |
+| `linker_guest.ld` | 链接脚本（Guest，基址 `0xE000000`，initrd 位于 `0x12000000`） |
+| `set_serial_poll.c` | 工具：通过 `ioctl TIOCSSERIAL` 将 COM2 强制设为 `irq=0` 轮询模式 |
+| `test_login.py` | 自动化测试：启动 QEMU、COM1 登录、检查 `uname` |
+| `test_com2.py` | 自动化测试：连接 COM2 telnet 并检查 Guest 登录提示 |
+| `test_console.py` | 控制台测试：检查输出是否干净（无 backend 噪音），以及 COM2 telnet 的退格和 tab 补全 |
 | **`system_partition/`** | |
-| `  include/virtio_be.h` | Shared data structures: `net_shm` (64-slot ring), `blk_shm` (16-slot ring), `console_shm` (4KB ring) |
-| `  src/main.c` | Backend daemon: mmap 5 `/dev/mem` regions, init all devices, 1ms poll loop |
-| `  src/virtio_console.c` | Console backend: poll `tx_buf` ring → `putchar` + TCP telnet bridge on port 4321 (bidirectional) |
-| `  src/virtio_net.c` | Net backend: TAP for bridge, loopback for NAT/p2p |
-| `  src/virtio_blk.c` | Block backend: file-backed (`pread`/`pwrite`) or 1MB RAM disk |
-| `  src/doorbell.c` | IPVI signaling via hypercall (signal Guest via IPVI 5) |
-| `  src/manager_if.c` | Manager wrapper: query Guest partition status |
-| `  rootfs_overlay/etc/init.d/S99virtio_backend` | Init script: create `/dev/net/tun`, auto-start `prtos_manager` and `virtio_backend`, configure TAP IPs |
+| `  include/virtio_be.h` | 共享数据结构：`net_shm`（64 槽 ring）、`blk_shm`（16 槽 ring）、`console_shm`（4KB ring） |
+| `  src/main.c` | 后端守护进程：通过 `/dev/mem` 映射 5 个区域，初始化全部设备，1ms 轮询循环 |
+| `  src/virtio_console.c` | 控制台后端：轮询 `tx_buf` ring → `putchar` + 在 4321 端口提供 TCP telnet bridge（双向） |
+| `  src/virtio_net.c` | 网络后端：bridge 使用 TAP，NAT/p2p 使用 loopback |
+| `  src/virtio_blk.c` | 块后端：文件后端（`pread`/`pwrite`）或 1MB RAM disk |
+| `  src/doorbell.c` | 通过 hypercall 进行 IPVI 信号通知（使用 IPVI 5 通知 Guest） |
+| `  src/manager_if.c` | manager 封装：查询 Guest 分区状态 |
+| `  rootfs_overlay/etc/init.d/S99virtio_backend` | init 脚本：创建设备 `/dev/net/tun`，自动启动 `prtos_manager` 和 `virtio_backend`，并配置 TAP IP |
 | **`lib_prtos_manager/`** | |
-| `  include/prtos_hv.h` | Hypercall API: `vmcall` inline, 44 hypercall numbers, status structs |
-| `  include/prtos_manager.h` | Manager device interface |
-| `  common/prtos_hv.c` | Hypercall implementation: `/dev/mem` mmap mailbox, vmcall wrappers |
-| `  common/prtos_manager.c` | Command dispatcher: help, list, partition ops, plan, write, quit |
-| `  common/hypervisor.c` | Partition commands: list, halt, reset, resume, status, suspend |
-| `  linux/prtos_manager_main.c` | Linux main: stdin/stdout, `-d` dry-run mode |
+| `  include/prtos_hv.h` | Hypercall API：内联 `vmcall`，44 个 hypercall 编号，状态结构体 |
+| `  include/prtos_manager.h` | manager 设备接口 |
+| `  common/prtos_hv.c` | Hypercall 实现：通过 `/dev/mem` 映射邮箱，封装 vmcall wrapper |
+| `  common/prtos_manager.c` | 命令分发器：help、list、partition 操作、plan、write、quit |
+| `  common/hypervisor.c` | 分区命令：list、halt、reset、resume、status、suspend |
+| `  linux/prtos_manager_main.c` | Linux 主程序：stdin/stdout，支持 `-d` dry-run 模式 |
 | **`guest_partition/`** | |
-| `  src/virtio_frontend.c` | Userspace frontend daemon: maps shared memory via `/dev/mem`, creates NBD server for `/dev/nbd0` (block), PTY pair for `/dev/hvc0` (console), TUN/TAP devices for networking, polls for backend readiness |
-| `  rootfs_overlay/etc/init.d/S99virtio_guest` | Init script: set COM2 polling, spawn `getty` on ttyS1, start `virtio_frontend`, configure TAP IPs, create `/dev/vda` symlink |
-| `  rootfs_overlay/opt/virtio_test.sh` | Guest test script: network (3 ifaces), block, console, shmem check |
+| `  src/virtio_frontend.c` | 用户态前端守护进程：通过 `/dev/mem` 映射共享内存，为 `/dev/nbd0` 创建 NBD 服务（块设备），为 `/dev/hvc0` 创建 PTY 对（控制台），为网络创建设备 TUN/TAP，并在检测后端就绪后进入轮询 |
+| `  rootfs_overlay/etc/init.d/S99virtio_guest` | init 脚本：将 COM2 设为轮询、在 ttyS1 上启动 `getty`、启动 `virtio_frontend`、配置 TAP IP，并创建 `/dev/vda` 符号链接 |
+| `  rootfs_overlay/opt/virtio_test.sh` | Guest 测试脚本：网络（3 个接口）、块设备、控制台、共享内存检查 |
 
-## Design Notes
+## 设计说明
 
-- **1024MB QEMU RAM**: Total memory is 1GB. PRTOS EPT identity-maps the first 1GB via a single PDPT entry. All partition and shared memory addresses must be below `0x40000000`.
-- **Dual console**: System Partition uses COM1/UART (stdio). Guest Partition uses VGA (VNC) + COM2 (telnet). COM2 operates in polling mode (`irq=0`) because PRTOS does not route IRQ3 to the Guest.
-- **x2APIC enabled**: Both kernels boot into x2APIC mode (MSR-based LAPIC access). PRTOS virtualizes the full x2APIC MSR range (0x800–0x83F) including 64-bit ICR (MSR 0x830) and Self-IPI (MSR 0x83F). The APIC-access page is retained for real-mode AP startup (xAPIC stage before x2APIC transition). IOAPIC at 0xFEC00000 is virtualized via EPT fault trapping.
-- **Quiet System boot**: System kernel cmdline includes `quiet loglevel=0` to suppress boot messages for clean login experience.
-- **PCI legacy mode**: Demo targets add QEMU PCI devices with `disable-modern=on,vectors=0` to force legacy INTx. Modern virtio with MSI-X is available via `make run.amd64.demo` targets.
-- **Networking**: Each virtio-net instance uses a pair of TUN/TAP devices (one on System, one on Guest) bridged through the shared memory packet ring. The backend creates `/dev/net/tun` via `mknod` and opens TAP devices for all 3 instances. IP addresses are assigned by init scripts.
-- **Static linking**: `virtio_backend`, `virtio_frontend`, and `prtos_manager` are all statically linked for portability inside the partition rootfs.
-- **Auto-start**: Both partitions use Buildroot init scripts (`S99virtio_backend`, `S99virtio_guest`) to automatically start all services at boot. No manual intervention is required.
+- **1024MB QEMU RAM**：总内存为 1GB。PRTOS 通过单个 PDPT 条目对前 1GB 做 EPT 恒等映射，因此所有分区和共享内存地址都必须低于 `0x40000000`。
+- **双控制台**：System 分区使用 COM1/UART（stdio）；Guest 分区使用 VGA（VNC）+ COM2（telnet）。由于 PRTOS 不会将 IRQ3 路由给 Guest，因此 COM2 采用 `irq=0` 的轮询模式。
+- **启用 x2APIC**：两个内核都在启动后切换到 x2APIC 模式（通过 MSR 访问 LAPIC）。PRTOS 会虚拟化完整的 x2APIC MSR 范围（0x800–0x83F），包括 64 位 ICR（MSR 0x830）和 Self-IPI（MSR 0x83F）。同时保留 APIC-access page，用于实模式 AP 启动（xAPIC 阶段，在切换到 x2APIC 之前）。位于 `0xFEC00000` 的 IOAPIC 通过 EPT fault trapping 实现虚拟化。
+- **安静的 System 启动**：System 内核命令行包含 `quiet loglevel=0`，以压制启动日志，提供更干净的登录体验。
+- **PCI legacy 模式**：演示目标通过 `disable-modern=on,vectors=0` 向 QEMU 添加 PCI 设备以强制使用 legacy INTx。`make run.amd64.demo` 目标也可使用 modern virtio。
+- **网络**：每个 virtio-net 实例都使用一对 TUN/TAP 设备（System 一个、Guest 一个），并通过共享内存数据包环进行桥接。后端会通过 `mknod` 创建 `/dev/net/tun`，并为 3 个实例打开全部 TAP 设备。IP 地址由 init 脚本分配。
+- **静态链接**：`virtio_backend`、`virtio_frontend` 和 `prtos_manager` 都采用静态链接，以便在分区 rootfs 中移植使用。
+- **自动启动**：两个分区都通过 Buildroot init 脚本（`S99virtio_backend`、`S99virtio_guest`）在启动时自动拉起全部服务，无需手工干预。
 
-## Dependencies
+## 依赖项
 
-- **Linux kernel 6.19.9** with `CONFIG_BLK_DEV_NBD=y`, `CONFIG_TUN=y`, and embedded initramfs (see [Prerequisites](#prerequisites-linux-kernel--buildroot))
-- **Buildroot** rootfs with NBD client, root password `1234`, CPIO format output
-- **PRTOS Hypervisor** built for amd64 (`cp prtos_config.amd64 prtos_config && make defconfig && make`)
-- **QEMU** with KVM support (`qemu-system-x86_64`)
-- **Host** with Intel VT-x (VMX) support and `/dev/kvm` access
+- **Linux 内核 6.19.9**，启用 `CONFIG_BLK_DEV_NBD=y`、`CONFIG_TUN=y`，并带有嵌入式 initramfs（见[前置条件](#前置条件linux-内核与-buildroot)）
+- **Buildroot** rootfs，包含 NBD client，root 密码为 `1234`，输出格式为 CPIO
+- **PRTOS Hypervisor** 已针对 amd64 构建（`cp prtos_config.amd64 prtos_config && make defconfig && make`）
+- **QEMU**，带 KVM 支持（`qemu-system-x86_64`）
+- **宿主机** 支持 Intel VT-x（VMX），且可访问 `/dev/kvm`
 
-## Linux Kernel Command Lines
+## Linux 内核命令行
 
-**System Partition** (`start_system.S`):
+**System 分区**（`start_system.S`）：
 ```
 console=ttyS0,115200 earlyprintk=serial,ttyS0,115200 loglevel=7 nokaslr no_timer_check nohpet tsc=reliable clocksource=tsc nr_cpus=2 prtos_role=system prtos_shmem_base=0x16000000 prtos_shmem_size=0x540000
 ```
 
-**Guest Partition** (`start_guest.S`):
+**Guest 分区**（`start_guest.S`）：
 ```
 console=tty0 nokaslr no_timer_check nohpet tsc=reliable clocksource=tsc nr_cpus=2 prtos_role=guest prtos_shmem_base=0x16000000 prtos_shmem_size=0x540000
 ```
 
-Key parameters:
-- `nr_cpus=2`: Limits kernel to 2 virtual CPUs (matches PRTOS partition config)
-- `no_timer_check nohpet tsc=reliable clocksource=tsc`: Use TSC as clocksource (PRTOS virtualizes PIT via IOAPIC, HPET not available)
-- PMU is hidden via CPUID leaf 0x0A and MSR trapping (LBR 0x680–0x6CF, Uncore 0x700–0x7FF, 0xE00–0xE3F)
+关键参数：
+- `nr_cpus=2`：将内核限制为 2 个虚拟 CPU（与 PRTOS 分区配置一致）
+- `no_timer_check nohpet tsc=reliable clocksource=tsc`：使用 TSC 作为时钟源（PRTOS 通过 IOAPIC 对 PIT 进行虚拟化，HPET 不可用）
+- PMU 通过 CPUID leaf 0x0A 和 MSR trapping 被隐藏（LBR 0x680–0x6CF，Uncore 0x700–0x7FF，0xE00–0xE3F）
