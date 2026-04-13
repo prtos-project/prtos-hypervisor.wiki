@@ -1,5 +1,4 @@
 # Virtio Linux 演示 - 2 个 SMP 分区（AArch64）
-[English](README.md) | **中文**
 ## 概述
 
 该演示展示了在 PRTOS Type-1 Hypervisor 上，基于 AArch64（ARMv8）平台硬件辅助虚拟化（EL2/vGIC）能力，使用两个 SMP Linux 分区通过共享内存实现 **Virtio 设备虚拟化**。
