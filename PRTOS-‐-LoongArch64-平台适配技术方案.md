@@ -17,7 +17,7 @@
 
 ## 1. 概述
 
-本次适配为 PRTOS **分离内核型**虚拟机监控器新增了 LoongArch64 平台支持。LoongArch64 是龙芯自主指令集架构，采用 64 位 RISC 设计，具备 LVZ (LoongArch Virtualization) 硬件虚拟化扩展。
+本次适配为 PRTOS **分离内核** 架构 Type-1（裸金属）Hypervisor新增了 LoongArch64 平台支持。LoongArch64 是龙芯自主指令集架构，采用 64 位 RISC 设计，具备 LVZ (LoongArch Virtualization) 硬件虚拟化扩展。
 
 适配实现了 **双模式虚拟化**:
 
