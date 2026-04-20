@@ -1,11 +1,5 @@
 # PRTOS Hypervisor — LoongArch64 平台适配技术方案
 
-> **Diff Range**: `204df6dd4ec004d1e3254be1ee558566e7945fff` → `33035c4733535a071fb10d751cb8caeda29ae31c`
->
-> **统计**: 255 files changed, 44,326 insertions(+), 58 deletions(-)
-
----
-
 ## 目录
 
 1. [概述](#1-概述)
