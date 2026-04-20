@@ -412,14 +412,14 @@ EIOINTC (Extended I/O Interrupt Controller) 是 LoongArch64 的高级中断路�
 
 ```
 ┌────────────────────────────────────────────────────┐
-│  PRTOS Hypervisor (32MB)                            │
+│  PRTOS Hypervisor (32MB)                           │
 ├─────────────────────┬──────────────────────────────┤
-│ System Partition     │ Guest Partition               │
-│ (hw-virt, 2 vCPU)  │ (hw-virt, 2 vCPU)            │
-│                     │                               │
-│ Linux + Backend     │ Linux + Frontend              │
-│ Daemon              │ Driver                        │
-│                     │                               │
+│ System Partition    │ Guest Partition              │
+│ (hw-virt, 2 vCPU)   │ (hw-virt, 2 vCPU)            │
+│                     │                              │
+│ Linux + Backend     │ Linux + Frontend             │
+│ Daemon              │ Driver                       │
+│                     │                              │
 │ GPA: 0x80000000     │ GPA: 0xA0000000              │
 │ 512MB RAM           │ 512MB RAM                    │
 └────────┬────────────┴──────────┬───────────────────┘
