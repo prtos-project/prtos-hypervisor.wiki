@@ -19,3 +19,21 @@ make -j18
 make install
 
 ```
+
+build buildroot and linux kernel 
+```
+cd loongarch64_workspace/
+git clone https://github.com/buildroot/buildroot.git
+cd buildroot/
+make qemu_loongarch64_virt_efi_defconfig
+make menuconfig
+make -j18
+tar xvf linux-6.19.9.tar.xz
+cd linux-6.19.9/
+make ARCH=loongarch CROSS_COMPILE=loongarch64-linux-gnu- loongson64_defconfig
+make ARCH=loongarch CROSS_COMPILE=loongarch64-linux-gnu- menuconfig
+make ARCH=loongarch CROSS_COMPILE=loongarch64-linux-gnu- vmlinux -j$(nproc)
+
+```
+
+
