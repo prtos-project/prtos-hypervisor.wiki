@@ -185,10 +185,10 @@ bash scripts/run_test.sh --arch <平台> check-all
 
 ## 贡献者
 
-PRTOS Hypervisor 由 PRTOS 社区开发。参见[代码贡献指南](doc/contribution_guide/contribution_guide.md)了解如何参与。
+PRTOS Hypervisor 由 PRTOS 社区开发。参见[代码贡献指南](https://github.com/prtos-project/prtos-hypervisor/blob/main/doc/contribution_guide/contribution_guide_zh.md)了解如何参与。
 
 ---
 
 ## 许可证
 
-GPL v2。详见 `COPYING` 文件。
+GPL v2。
