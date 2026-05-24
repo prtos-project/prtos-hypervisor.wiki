@@ -179,7 +179,6 @@ bash scripts/run_test.sh --arch <平台> check-all
 | `doc/design/prtos_tech_report.md` | 技术架构报告 |
 | `doc/getting_started/<arch>_getting_started.md` | 各平台入门指南 |
 | `doc/getting_started/<arch>_api_reference.md` | 各平台 API 参考 |
-| `AGENTS.md` | AI 代理开发自动化指导 |
 
 ---
 
